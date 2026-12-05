@@ -1987,10 +1987,15 @@ status_t SensorService::registerClientListener(
     // add/removeFrozenStateChangeCallback()
     status_t frozenErr = binder->addFrozenStateChangeCallback(recipient);
     if (frozenErr != OK) {
-        ALOGE("Failed to addFrozenStateChangeCallback (pid=%d, uid=%d), error=%d. Aborting "
-              "registration.", pid, uid, frozenErr);
-        unregisterClientListener(binder);
-        return frozenErr;
+        if (frozenErr == INVALID_OPERATION) {
+            ALOGW("addFrozenStateChangeCallback unsupported on legacy binder (pid=%d, uid=%d), "
+                  "continuing registration.", pid, uid);
+        } else {
+            ALOGE("Failed to addFrozenStateChangeCallback (pid=%d, uid=%d), error=%d. Aborting "
+                  "registration.", pid, uid, frozenErr);
+            unregisterClientListener(binder);
+            return frozenErr;
+        }
     }
 
     status_t err = binder->linkToDeath(recipient);
